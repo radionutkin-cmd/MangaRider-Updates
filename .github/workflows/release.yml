@@ -1,0 +1,49 @@
+name: Publish signed APK
+on:
+  push:
+    branches: ['incoming-*']
+permissions:
+  contents: write
+concurrency: publish
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Verify the Android package
+        run: |
+          cat payload/part-* > MangaRider.apk
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;35.0.0"
+          sdk="$ANDROID_HOME/build-tools/35.0.0"
+          "$sdk/apksigner" verify --print-certs MangaRider.apk > cert.txt
+          test "$(sed -n 's/^Signer #[0-9]* certificate SHA-256 digest: //p' cert.txt)" = 7d9240dabdd42b8698e9d17252aef47a843658585632cbff966fe7ceb073aaec
+          "$sdk/aapt" dump badging MangaRider.apk > package.txt
+          grep -E "^package: name='app\.ridermanga\.reader' " package.txt
+          if grep -q '^application-debuggable' package.txt; then exit 1; fi
+          code=$(sed -n "1s/.*versionCode='\([0-9]*\)'.*/\1/p" package.txt)
+          version=$(sed -n "1s/.*versionName='\([0-9.]*\)'.*/\1/p" package.txt)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && "$code" =~ ^[1-9][0-9]*$ ]]
+          jq -n --arg version "$version" --argjson code "$code" --argjson size "$(stat -c%s MangaRider.apk)" \
+            --arg sha256 "$(sha256sum MangaRider.apk | cut -d' ' -f1)" \
+            '{version:$version,code:$code,size:$size,sha256:$sha256}' > update.json
+      - name: Release only a newer version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          count=$(gh api "repos/$GITHUB_REPOSITORY/releases" --jq 'length')
+          if (( count > 0 )); then
+            mkdir previous
+            gh release download -p update.json -D previous
+            test "$(jq .code update.json)" -gt "$(jq .code previous/update.json)"
+          fi
+          tag="v$(jq -r .version update.json)"
+          gh release create "$tag" MangaRider.apk update.json --target main --latest \
+            --title "MangaRider $tag" --notes "Откройте MangaRider.apk и подтвердите обновление. Удалять приложение не нужно."
+      - name: Remove temporary branch
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/$GITHUB_REF_NAME"
