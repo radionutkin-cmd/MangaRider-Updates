@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "sites": {
+    "remanga.org": {"mode": "remanga", "name": "ReManga", "baseUrl": "https://remanga.org/"}
+  }
+}
