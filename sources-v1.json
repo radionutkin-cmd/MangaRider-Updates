@@ -1,6 +1,221 @@
 {
   "version": 1,
   "sites": {
-    "remanga.org": {"mode": "remanga", "name": "ReManga", "baseUrl": "https://remanga.org/"}
+    "remanga.org": {
+      "mode": "remanga",
+      "name": "ReManga",
+      "baseUrl": "https://remanga.org/"
+    },
+    "mangadex.org": {
+      "name": "MangaDex",
+      "mode": "dex",
+      "baseUrl": "https://mangadex.org/"
+    }
+  },
+  "online": {
+    "senkuro.com": {
+      "id": "online-senkuro",
+      "name": "Senkuro",
+      "mode": "online",
+      "baseUrl": "https://senkuro.com/",
+      "allowedHosts": [
+        "api.senkuro.com",
+        "mirai.senkuro.net"
+      ],
+      "headers": {
+        "Referer": "https://senkuro.com/"
+      },
+      "search": {
+        "url": "https://api.senkuro.com/graphql",
+        "type": "json",
+        "listPath": "data.mangaTachiyomiSearch.mangas",
+        "fields": {
+          "id": "id",
+          "title": "titles[0].content",
+          "altTitle": "originalName.content",
+          "cover": "cover.original.url"
+        },
+        "graph": "query($query:String,$offset:Int){mangaTachiyomiSearch(query:$query,offset:$offset,rating:{include:[GENERAL,SENSITIVE,QUESTIONABLE],exclude:[EXPLICIT]}){mangas{id titles{lang content} originalName{content} cover{original{url}}}}}",
+        "pageSize": 10,
+        "localized": "titles[*]"
+      },
+      "chapters": {
+        "url": "https://api.senkuro.com/graphql",
+        "type": "json",
+        "listPath": "data.mangaTachiyomiChapters.chapters",
+        "fields": {
+          "id": "id",
+          "number": "number",
+          "volume": "volume",
+          "title": "name",
+          "team": "teamIds[*]"
+        },
+        "graph": "query($id:ID!){mangaTachiyomiChapters(mangaId:$id){chapters{id number volume name teamIds} teams{id name}}}",
+        "teams": "data.mangaTachiyomiChapters.teams[*]"
+      },
+      "pages": {
+        "url": "https://api.senkuro.com/graphql",
+        "type": "json",
+        "listPath": "data.mangaTachiyomiChapterPages.pages",
+        "fields": {
+          "url": "url"
+        },
+        "graph": "query($id:ID!,$chapter:ID!){mangaTachiyomiChapterPages(mangaId:$id,chapterId:$chapter){pages{url}}}"
+      }
+    },
+    "desu.uno": {
+      "id": "online-desu",
+      "name": "Desu",
+      "mode": "online",
+      "baseUrl": "https://desu.uno/",
+      "allowedHosts": [
+        "static.desu.uno",
+        "img.desu.uno",
+        "img1.desu.uno",
+        "img2.desu.uno",
+        "img3.desu.uno",
+        "img4.desu.uno",
+        "img5.desu.uno",
+        "img6.desu.uno"
+      ],
+      "headers": {
+        "Referer": "https://desu.uno/"
+      },
+      "search": {
+        "url": "/manga/search/",
+        "type": "html",
+        "listPath": "ol.memberList > li.memberListItem, li.AniMangaSearchCard",
+        "fields": {
+          "id": "h3 a, a.AniMangaSearchCard__link@href",
+          "title": "div.dimmed span, .AniMangaSearchCard__title",
+          "altTitle": "h3 a, .AniMangaSearchCard__subtitle",
+          "cover": "span.img@style"
+        },
+        "numericId": true,
+        "catalog": "https://desu.uno/manga/?page={page}",
+        "form": {
+          "q": "{query}",
+          "type": "manga",
+          "_xfToken": "",
+          "_xfRequestUri": "/manga/",
+          "_xfNoRedirect": "1",
+          "_xfResponseType": "json"
+        }
+      },
+      "chapters": {
+        "url": "/api/manga/{id}/chapters",
+        "type": "json",
+        "listPath": "chapters",
+        "fields": {
+          "id": "id",
+          "volume": "volume",
+          "number": "number",
+          "title": "title"
+        },
+        "readable": "is_readable"
+      },
+      "pages": {
+        "url": "/api/manga/{id}/chapters/{chapterId}",
+        "type": "json",
+        "listPath": "chapter.pages",
+        "fields": {
+          "url": "url"
+        }
+      }
+    },
+    "im.manga-chan.me": {
+      "id": "online-mangachan",
+      "name": "MangaChan",
+      "mode": "online",
+      "baseUrl": "https://im.manga-chan.me/",
+      "allowedHosts": [
+        "imgcover.manga-chan.me",
+        "img.manga-chan.me",
+        "img1.manga-chan.me",
+        "img2.manga-chan.me",
+        "img3.manga-chan.me",
+        "img4.manga-chan.me",
+        "img5.manga-chan.me",
+        "img6.manga-chan.me"
+      ],
+      "headers": {
+        "Referer": "https://im.manga-chan.me/"
+      },
+      "search": {
+        "url": "/?do=search&subaction=search&story={query}&search_start={page}",
+        "type": "html",
+        "listPath": ".content_row",
+        "fields": {
+          "id": "h2 a@href",
+          "title": "h2 a",
+          "cover": ".manga_images img@src"
+        },
+        "catalog": "https://im.manga-chan.me/manga/new?offset={offset}",
+        "pageSize": 20
+      },
+      "chapters": {
+        "url": "{id}",
+        "type": "html",
+        "listPath": ".manga2 a[href*=/online/]",
+        "fields": {
+          "id": "@href",
+          "title": "$"
+        },
+        "chapterNumbers": true
+      },
+      "pages": {
+        "url": "{chapterId}",
+        "type": "json",
+        "listPath": "$",
+        "fields": {
+          "url": "$"
+        },
+        "embedded": "fullimg"
+      }
+    },
+    "mangabuff.ru": {
+      "id": "online-mangabuff",
+      "name": "MangaBuff",
+      "mode": "online",
+      "baseUrl": "https://mangabuff.ru/",
+      "allowedHosts": [],
+      "headers": {
+        "Referer": "https://mangabuff.ru/"
+      },
+      "search": {
+        "url": "/search?type=manga&q={query}&page={page}",
+        "type": "html",
+        "listPath": ".cards .cards__item",
+        "fields": {
+          "id": "a@href",
+          "title": ".cards__name",
+          "cover": "img@data-src"
+        },
+        "catalog": "https://mangabuff.ru/manga?page={page}"
+      },
+      "chapters": {
+        "url": "{id}",
+        "type": "html",
+        "listPath": "a.chapters__item",
+        "fields": {
+          "id": "@href",
+          "title": ".chapters__name",
+          "number": ".chapters__value",
+          "volume": ".chapters__volume"
+        }
+      },
+      "pages": {
+        "url": "{chapterId}",
+        "type": "html",
+        "listPath": ".reader__pages img",
+        "fields": {
+          "url": "@data-src"
+        }
+      }
+    }
+  },
+  "trial": {
+    "mangabuff.ru": true,
+    "im.manga-chan.me": true
   }
 }
